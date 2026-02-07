@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Calculator</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 20px;
+        }
+        
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+            max-width: 1200px;
+            width: 100%;
+        }
+        
+        .header {
+            text-align: center;
+            color: #fff;
+        }
+        
+        .header h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(0, 217, 255, 0.5);
+            background: linear-gradient(to right, #00dbde, #fc00ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: 1px;
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            color: #a0a0c0;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.5;
+        }
+        
+        .calculator-container {
+            perspective: 1000px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .calculator {
+            width: 360px;
+            background: linear-gradient(145deg, #2d2d44, #252536);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 
+                0 20px 50px rgba(0, 0, 0, 0.5),
+                0 0 0 1px rgba(255, 255, 255, 0.05),
+                inset 0 0 20px rgba(0, 0, 0, 0.2);
+            transform-style: preserve-3d;
+            transform: rotateX(5deg) rotateY(-5deg);
+            transition: transform 0.5s ease, box-shadow 0.5s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .calculator:hover {
+            transform: rotateX(0deg) rotateY(0deg);
+            box-shadow: 
+                0 25px 60px rgba(0, 0, 0, 0.6),
+                0 0 0 1px rgba(255, 255, 255, 0.1),
+                inset 0 0 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .calculator::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.03), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s;
+        }
+        
+        .calculator:hover::before {
+            transform: translateX(100%);
+        }
+        
+        .display {
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            text-align: right;
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        
+        .display::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+        }
+        
+        .previous-operand {
+            font-size: 1.2rem;
+            color: #aaa;
+            min-height: 27px;
+            word-break: break-all;
+        }
+        
+        .current-operand {
+            font-size: 2.5rem;
+            color: #fff;
+            font-weight: 600;
+            word-break: break-all;
+        }
+        
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-gap: 16px;
+        }
+        
+        button {
+            border: none;
+            outline: none;
+            padding: 18px 0;
+            font-size: 1.3rem;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+        
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(100%);
+            transition: transform 0.3s;
+            z-index: -1;
+        }
+        
+        button:hover::before {
+            transform: translateY(0);
+        }
+        
+        button:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        
+        .number {
+            background: linear-gradient(145deg, #3a3a5d, #2e2e4a);
+            color: #e0e0ff;
+        }
+        
+        .operator {
+            background: linear-gradient(145deg, #ff9500, #e68500);
+            color: white;
+        }
+        
+        .equals {
+            background: linear-gradient(145deg, #00c6ff, #0072ff);
+            color: white;
+            grid-column: span 2;
+        }
+        
+        .clear, .delete {
+            background: linear-gradient(145deg, #ff3b30, #d70015);
+            color: white;
+        }
+        
+        .zero {
+            grid-column: span 2;
+        }
+        
+        .calculator-footer {
+            margin-top: 25px;
+            text-align: center;
+            color: #888;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 10px;
+        }
+        
+        .features {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+            max-width: 800px;
+        }
+        
+        .feature-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            width: 180px;
+            text-align: center;
+            transition: transform 0.3s, background 0.3s;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .feature-card i {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: #00dbde;
+        }
+        
+        .feature-card h3 {
+            color: #fff;
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+        }
+        
+        .feature-card p {
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            .calculator {
+                width: 320px;
+                padding: 20px;
+            }
+            
+            .buttons {
+                grid-gap: 12px;
+            }
+            
+            button {
+                padding: 16px 0;
+                font-size: 1.2rem;
+            }
+            
+            .header h1 {
+                font-size: 2.2rem;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .calculator {
+                width: 300px;
+                padding: 15px;
+            }
+            
+            .buttons {
+                grid-gap: 10px;
+            }
+            
+            button {
+                padding: 15px 0;
+                font-size: 1.1rem;
+            }
+            
+            .current-operand {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-calculator"></i> 3D Calculator</h1>
+            <p>A sleek, interactive 3D calculator with advanced features and animations. Hover over the calculator to see the 3D effect!</p>
+        </div>
+        
+        <div class="calculator-container">
+            <div class="calculator">
+                <div class="display">
+                    <div class="previous-operand" id="previous-operand"></div>
+                    <div class="current-operand" id="current-operand">0</div>
+                </div>
+                
+                <div class="buttons">
+                    <button class="clear operator" data-action="clear">C</button>
+                    <button class="delete operator" data-action="delete">DEL</button>
+                    <button class="operator" data-operation="÷">÷</button>
+                    <button class="operator" data-operation="*">×</button>
+                    
+                    <button class="number" data-number="7">7</button>
+                    <button class="number" data-number="8">8</button>
+                    <button class="number" data-number="9">9</button>
+                    <button class="operator" data-operation="-">-</button>
+                    
+                    <button class="number" data-number="4">4</button>
+                    <button class="number" data-number="5">5</button>
+                    <button class="number" data-number="6">6</button>
+                    <button class="operator" data-operation="+">+</button>
+                    
+                    <button class="number" data-number="1">1</button>
+                    <button class="number" data-number="2">2</button>
+                    <button class="number" data-number="3">3</button>
+                    <button class="equals" data-action="equals" rowspan="2">=</button>
+                    
+                    <button class="number zero" data-number="0">0</button>
+                    <button class="number" data-number=".">.</button>
+                </div>
+                
+                <div class="calculator-footer">
+                    <div><i class="fas fa-mouse-pointer"></i> Click to calculate</div>
+                    <div><i class="fas fa-expand-arrows-alt"></i> Hover for 3D effect</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="features">
+            <div class="feature-card">
+                <i class="fas fa-cube"></i>
+                <h3>3D Design</h3>
+                <p>Realistic 3D perspective with hover effects</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-bolt"></i>
+                <h3>Fast & Responsive</h3>
+                <p>Instant calculations with smooth animations</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-mobile-alt"></i>
+                <h3>Mobile Friendly</h3>
+                <p>Works perfectly on all devices</p>
+            </div>
+            <div class="feature-card">
+                <i class="fas fa-feather-alt"></i>
+                <h3>Lightweight</h3>
+                <p>No external dependencies needed</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Calculator state
+        let currentOperand = '0';
+        let previousOperand = '';
+        let operation = undefined;
+        let resetCurrentOperand = false;
+        
+        // DOM Elements
+        const currentOperandElement = document.getElementById('current-operand');
+        const previousOperandElement = document.getElementById('previous-operand');
+        const buttons = document.querySelectorAll('button');
+        
+        // Update the display
+        function updateDisplay() {
+            currentOperandElement.textContent = currentOperand;
+            previousOperandElement.textContent = previousOperand;
+            
+            // Add animation effect
+            currentOperandElement.style.transform = 'scale(1.05)';
+            setTimeout(() => {
+                currentOperandElement.style.transform = 'scale(1)';
+            }, 100);
+        }
+        
+        // Add number to current operand
+        function appendNumber(number) {
+            if (resetCurrentOperand) {
+                currentOperand = '';
+                resetCurrentOperand = false;
+            }
+            
+            // Prevent multiple decimal points
+            if (number === '.' && currentOperand.includes('.')) return;
+            
+            // Replace initial zero
+            if (currentOperand === '0' && number !== '.') {
+                currentOperand = number;
+            } else {
+                currentOperand += number;
+            }
+            
+            updateDisplay();
+        }
+        
+        // Choose operation
+        function chooseOperation(op) {
+            if (currentOperand === '') return;
+            
+            if (previousOperand !== '') {
+                calculate();
+            }
+            
+            operation = op;
+            previousOperand = `${currentOperand} ${op}`;
+            resetCurrentOperand = true;
+            updateDisplay();
+        }
+        
+        // Perform calculation
+        function calculate() {
+            let computation;
+            const prev = parseFloat(previousOperand);
+            const current = parseFloat(currentOperand);
+            
+            if (isNaN(prev) || isNaN(current)) return;
+            
+            switch (operation) {
+                case '+':
+                    computation = prev + current;
+                    break;
+                case '-':
+                    computation = prev - current;
+                    break;
+                case '*':
+                    computation = prev * current;
+                    break;
+                case '÷':
+                    computation = prev / current;
+                    break;
+                default:
+                    return;
+            }
+            
+            // Format result to avoid long decimal numbers
+            currentOperand = computation.toString();
+            if (currentOperand.length > 12) {
+                currentOperand = parseFloat(computation.toPrecision(10)).toString();
+            }
+            
+            operation = undefined;
+            previousOperand = '';
+            resetCurrentOperand = true;
+            updateDisplay();
+        }
+        
+        // Clear the calculator
+        function clearCalculator() {
+            currentOperand = '0';
+            previousOperand = '';
+            operation = undefined;
+            updateDisplay();
+        }
+        
+        // Delete last character
+        function deleteLast() {
+            if (currentOperand.length === 1) {
+                currentOperand = '0';
+            } else {
+                currentOperand = currentOperand.slice(0, -1);
+            }
+            updateDisplay();
+        }
+        
+        // Handle button clicks
+        buttons.forEach(button => {
+            button.addEventListener('click', () => {
+                // Add click effect
+                button.style.transform = 'translateY(3px)';
+                setTimeout(() => {
+                    button.style.transform = 'translateY(0)';
+                }, 100);
+                
+                // Handle different button types
+                if (button.dataset.number) {
+                    appendNumber(button.dataset.number);
+                } else if (button.dataset.operation) {
+                    chooseOperation(button.dataset.operation);
+                } else if (button.dataset.action === 'equals') {
+                    calculate();
+                } else if (button.dataset.action === 'clear') {
+                    clearCalculator();
+                } else if (button.dataset.action === 'delete') {
+                    deleteLast();
+                }
+            });
+        });
+        
+        // Keyboard support
+        document.addEventListener('keydown', event => {
+            // Prevent default behavior for calculator keys
+            if (
+                event.key.match(/[0-9\.]/) ||
+                event.key.match(/[\+\-\*\/]/) ||
+                event.key === 'Enter' ||
+                event.key === 'Escape' ||
+                event.key === 'Backspace'
+            ) {
+                event.preventDefault();
+            }
+            
+            // Map keys to calculator functions
+            if (event.key >= '0' && event.key <= '9' || event.key === '.') {
+                appendNumber(event.key);
+            } else if (event.key === '+') {
+                chooseOperation('+');
+            } else if (event.key === '-') {
+                chooseOperation('-');
+            } else if (event.key === '*') {
+                chooseOperation('*');
+            } else if (event.key === '/') {
+                chooseOperation('÷');
+            } else if (event.key === 'Enter' || event.key === '=') {
+                calculate();
+            } else if (event.key === 'Escape' || event.key === 'Delete') {
+                clearCalculator();
+            } else if (event.key === 'Backspace') {
+                deleteLast();
+            }
+        });
+        
+        // Enhanced 3D effect on mouse move
+        const calculator = document.querySelector('.calculator');
+        calculator.addEventListener('mousemove', (e) => {
+            const xAxis = (window.innerWidth / 2 - e.pageX) / 25;
+            const yAxis = (window.innerHeight / 2 - e.pageY) / 25;
+            calculator.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis}deg)`;
+        });
+        
+        // Reset 3D effect when mouse leaves
+        calculator.addEventListener('mouseleave', () => {
+            calculator.style.transition = 'transform 0.5s ease';
+            calculator.style.transform = 'rotateX(5deg) rotateY(-5deg)';
+        });
+        
+        // Re-enable transform transition when mouse enters
+        calculator.addEventListener('mouseenter', () => {
+            calculator.style.transition = 'transform 0.1s ease';
+        });
+        
+        // Initialize display
+        updateDisplay();
+    </script>
+</body>
+</html>
